@@ -1,0 +1,29 @@
+[Unit]
+Description=NetDiag AI Worker
+After=network.target mariadb.service ollama.service
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/netdiag-ai-mariadb-noai
+ExecStart=/usr/bin/php /var/www/netdiag-ai-mariadb-noai/cli/worker.php --loop
+Restart=always
+RestartSec=5
+Environment=DB_HOST=127.0.0.1
+Environment=DB_PORT=3306
+Environment=DB_DATABASE=netdiag_ai
+Environment=DB_USERNAME=netdiag
+Environment=DB_PASSWORD=troque_essa_senha
+Environment=OLLAMA_BASE_URL=http://127.0.0.1:11434
+Environment=OLLAMA_MODEL=qwen2.5:1.5b
+Environment=NETDIAG_ALLOWED_CIDRS=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10,127.0.0.0/8
+[Install]
+WantedBy=multi-user.target
+# Anti-timeout Ollama:
+# Environment=OLLAMA_TIMEOUT=0
+# Environment=OLLAMA_CONNECT_TIMEOUT=15
+# Environment=OLLAMA_STREAM=true
+# Environment=OLLAMA_NUM_CTX=4096
+# Environment=OLLAMA_NUM_PREDICT=900
+# Environment=OLLAMA_SEND_FULL_JSON=false
+# Environment=OLLAMA_MAX_PROMPT_JSON_CHARS=30000

@@ -1,0 +1,8 @@
+<?php
+declare(strict_types=1);
+namespace NetDiag;
+final class CommandRunner {
+ public static function run(array $cmd, int $timeout=30): array { $start=microtime(true); $p=@proc_open($cmd,[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes); if(!is_resource($p)) return ['ok'=>false,'command'=>self::cmd($cmd),'stdout'=>'','stderr'=>'Não foi possível executar comando.','duration_ms'=>round((microtime(true)-$start)*1000,2)]; fclose($pipes[0]); stream_set_blocking($pipes[1],false); stream_set_blocking($pipes[2],false); $out='';$err='';$to=false;$code=null;$dead=microtime(true)+max(1,$timeout); while(true){$out.=stream_get_contents($pipes[1])?:'';$err.=stream_get_contents($pipes[2])?:'';$st=proc_get_status($p); if(!$st['running']){$code=isset($st['exitcode'])&&$st['exitcode']!==-1?(int)$st['exitcode']:null;break;} if(microtime(true)>$dead){$to=true;proc_terminate($p,9);break;} usleep(100000);} $out.=stream_get_contents($pipes[1])?:'';$err.=stream_get_contents($pipes[2])?:''; fclose($pipes[1]);fclose($pipes[2]);$close=proc_close($p); if($code===null&&$close!==-1)$code=$close; return ['ok'=>!$to&&$code===0,'timeout'=>$to,'exit_code'=>$code,'command'=>self::cmd($cmd),'stdout'=>substr($out,-20000),'stderr'=>substr($err,-6000),'duration_ms'=>round((microtime(true)-$start)*1000,2)]; }
+ public static function binaryExists(string $bin): bool { foreach(['/usr/bin/','/bin/','/usr/sbin/','/sbin/'] as $p) if(is_executable($p.$bin)) return true; return false; }
+ public static function cmd(array $cmd): string { return implode(' ', array_map(fn($x)=>preg_match('/^[a-zA-Z0-9_\.\-:\/@=,+]+$/',$x)?$x:escapeshellarg($x), $cmd)); }
+}
